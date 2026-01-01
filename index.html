@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Jwaye Nwèl Granpapa - Snobisme Legacy</title>
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Poppins:wght@300;400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+/* --- CORE VARIABLES & RESET --- */
+:root {
+  --gold: #d4af37;
+  --gold-light: #f4e4a6;
+  --haiti-blue: #00209f;
+  --haiti-red: #d21034;
+  --bg-dark: #050505;
+  --pixel-green: #2d5e2e;
+}
+
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: var(--bg-dark);
+  color: #ffffff;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, .fancy-font {
+  font-family: 'Playfair Display', serif;
+}
+
+/* --- UTILITIES & SCROLLBAR --- */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #111; }
+::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 4px; }
+
+.text-gold { color: var(--gold); }
+.text-gold-glow { 
+  color: var(--gold);
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+}
+
+/* --- ANIMATIONS --- */
+@keyframes pulse-gold {
+  0%, 100% { box-shadow: 0 0 15px rgba(212, 175, 55, 0.2); }
+  50% { box-shadow: 0 0 30px rgba(212, 175, 55, 0.6); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-15px); }
+}
+
+@keyframes slam {
+  0% { transform: scale(1.5) rotate(10deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
+/* --- LOADER --- */
+#loader {
+  transition: opacity 1s ease, visibility 1s ease;
+}
+.loader-spin { animation: spin 3s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* --- BACKGROUND FX --- */
+.snowflake {
+  position: fixed;
+  color: #fff;
+  pointer-events: none;
+  z-index: 50;
+  animation: snow-fall linear infinite;
+}
+@keyframes snow-fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 0; }
+  20% { opacity: 0.8; }
+  100% { transform: translateY(105vh) rotate(360deg); opacity: 0.2; }
+}
+
+/* --- PIXEL ART DOMINO GAME STYLES --- */
+.pixel-font {
+  font-family: 'Press Start 2P', cursive;
+}
+
+#domino-table {
+  background-color: var(--pixel-green);
+  background-image: 
+    linear-gradient(rgba(0,0,0,0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.1) 1px, transparent 1px);
+  background-size: 20px 20px;
+  box-shadow: inset 0 0 50px rgba(0,0,0,0.8);
+  border: 4px solid #4a3b2a; /* Wood border */
+  position: relative;
+  overflow: hidden;
+}
+
+/* The Board Area */
+#board-scroll-area {
+  display: flex;
+  align-items: center;
+  padding: 40px;
+  overflow-x: auto;
+  min-height: 200px;
+  /* Hide scrollbar for clean look but allow scroll */
+  scrollbar-width: none; 
+}
+#board-scroll-area::-webkit-scrollbar { display: none; }
+
+#game-board {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 auto; /* Center content if small, scroll if large */
+}
+
+/* Domino Tile Pixel Art */
+.domino-tile {
+  width: 48px; /* Slightly larger for touch */
+  height: 96px;
+  background: #fff;
+  /* Hard pixel borders using box-shadow trick for true retro feel */
+  box-shadow: 
+    inset 2px 2px 0px #fff,
+    inset -4px -4px 0px #a0a0a0, 
+    4px 4px 0px 0px rgba(0,0,0,0.3); 
+  border: 2px solid #000;
+  border-radius: 0; /* No round corners for pixel art */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px;
+  cursor: pointer;
+  transition: transform 0.1s;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+.domino-tile.horizontal {
+  width: 96px;
+  height: 48px;
+  flex-direction: row;
+}
+
+.domino-tile:active {
+  transform: translateY(4px);
+  box-shadow: 
+    inset 2px 2px 0px #ccc,
+    inset -2px -2px 0px #a0a0a0, 
+    0px 0px 0px 0px rgba(0,0,0,0.3);
+}
+
+.domino-tile:hover {
+  filter: brightness(1.1);
+}
+
+.domino-line {
+  position: absolute;
+  background: #333;
+}
+/* Vertical divider */
+.domino-tile:not(.horizontal) .domino-line {
+  top: 50%; left: 4px; right: 4px; height: 2px; transform: translateY(-50%);
+}
+/* Horizontal divider */
+.domino-tile.horizontal .domino-line {
+  left: 50%; top: 4px; bottom: 4px; width: 2px; transform: translateX(-50%);
+}
+
+/* Dots */
+.pips {
+  flex: 1;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 2px;
+}
+.pip {
+  background-color: #000;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin: auto;
+  box-shadow: inset 1px 1px 1px rgba(255,255,255,0.5);
+}
+
+/* Animation for playing a tile */
+.slam-anim {
+  animation: slam 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Player Hand */
+#player-hand {
+  background: rgba(0,0,0,0.8);
+  border-top: 2px solid var(--gold);
+}
+
+/* --- TV OPTIMIZATIONS --- */
+@media (min-width: 1200px) {
+  .tv-text-lg { font-size: 1.5rem; line-height: 2.2rem; }
+  .tv-title { font-size: 4rem; }
+}
+</style>
+</head>
+
+<body class="antialiased selection:bg-gold selection:text-black">
+
+<!-- LOADER -->
+<div id="loader" class="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center">
+  <div class="text-6xl mb-6 loader-spin">🇭🇹</div>
+  <h1 class="text-gold text-3xl md:text-5xl tracking-widest uppercase font-bold text-center px-4">
+    Snobisme Legacy
+  </h1>
+  <p class="text-white mt-4 font-light tracking-widest text-sm animate-pulse">CHAJMAN...</p>
+</div>
+
+<!-- MUSIC PLAYER -->
+<div class="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2 group">
+  <div class="bg-black/90 text-gold px-4 py-2 rounded-full text-xs font-bold transform translate-x-10 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 transition-all duration-300 border border-gold/30">
+    Konpa Nwèl 🎵
+  </div>
+  <button id="musicBtn" class="bg-gradient-to-br from-gold to-yellow-700 text-black w-14 h-14 rounded-full shadow-[0_0_20px_rgba(212,175,55,0.4)] flex items-center justify-center hover:scale-110 transition-transform active:scale-95">
+    <span id="musicIcon" class="text-2xl">▶</span>
+  </button>
+</div>
+<audio id="bgMusic" loop>
+  <!-- Using a royalty free instrumental that fits the vibe if needed, but intended for user to swap or browser to handle -->
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+</audio>
+
+<!-- HERO SECTION -->
+<header class="relative h-screen flex items-center justify-center overflow-hidden">
+  <!-- Dynamic Background with Gradient overlay -->
+  <div class="absolute inset-0 z-0">
+    <img src="https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070" 
+         class="w-full h-full object-cover opacity-60" alt="Luxury Background">
+    <div class="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black"></div>
+  </div>
+
+  <div class="relative z-10 text-center px-6 max-w-4xl mx-auto mt-[-50px]">
+    <div class="inline-block mb-4 px-4 py-1 border border-gold/50 rounded-full bg-black/40 backdrop-blur-sm">
+      <span class="text-gold text-sm tracking-widest uppercase">Edisyon Espesyal 2025</span>
+    </div>
+    
+    <h1 class="tv-title text-5xl md:text-7xl lg:text-8xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-gold via-yellow-200 to-gold drop-shadow-2xl mb-6 py-2">
+      Jwaye Nwèl<br>Granpapa
+    </h1>
+    
+    <div class="h-1 w-32 mx-auto bg-gradient-to-r from-haiti-blue via-white to-haiti-red rounded-full mb-8"></div>
+    
+    <p class="tv-text-lg text-lg md:text-2xl text-gray-200 font-light max-w-2xl mx-auto leading-relaxed opacity-0 animate-[float_3s_ease-in-out_infinite]" style="animation-delay: 1s; animation-fill-mode: forwards;">
+      Pou poto mitan fanmi an.<br>
+      Onè, Respè, ak Lanmou pou ou.
+    </p>
+
+    <button onclick="document.getElementById('start-section').scrollIntoView({behavior: 'smooth'})" 
+            class="mt-12 px-8 py-3 border border-gold text-gold hover:bg-gold hover:text-black transition-all duration-300 rounded uppercase tracking-widest text-sm font-bold">
+      Ouvri Kado a
+    </button>
+  </div>
+</header>
+
+<!-- POEM SECTION -->
+<section id="start-section" class="py-24 px-6 md:px-12 bg-black relative overflow-hidden">
+  <!-- Subtle Haitian Flag Glow -->
+  <div class="absolute top-0 left-0 w-64 h-64 bg-haiti-blue/20 blur-[100px] rounded-full pointer-events-none"></div>
+  <div class="absolute bottom-0 right-0 w-64 h-64 bg-haiti-red/20 blur-[100px] rounded-full pointer-events-none"></div>
+
+  <div class="max-w-4xl mx-auto text-center relative z-10">
+    <div class="mb-12">
+      <h2 class="text-4xl md:text-5xl text-gold mb-4">Yon Nonm, Yon Vizyon</h2>
+      <div class="flex justify-center items-center gap-2 text-2xl">
+        <span>🇭🇹</span>
+        <span class="h-[1px] w-12 bg-gray-700"></span>
+        <span>🏨</span>
+      </div>
+    </div>
+
+    <div class="bg-gray-900/50 p-8 md:p-12 rounded-2xl border border-gray-800 backdrop-blur-sm shadow-2xl transform hover:scale-[1.01] transition-duration-500">
+      <p class="tv-text-lg text-lg md:text-2xl leading-loose font-serif italic text-gray-300">
+        "Granpapa, ou se rasin ki pa janm fann.<br>
+        Nan silans ou te travay, nan vizyon ou te wè pi lwen.<br>
+        <strong>Snobisme Hotel</strong> se pa sèlman miray,<br>
+        Se fyète nou, se mak pye w sou tè a."
+      </p>
+      <div class="mt-8 flex justify-center">
+        <div class="w-16 h-16 rounded-full bg-gold/10 flex items-center justify-center text-3xl">👑</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DOMINO GAME SECTION -->
+<section class="py-16 bg-[#1a1a1a] border-t border-b border-gray-800" id="game-section">
+  <div class="max-w-6xl mx-auto px-4">
+    <div class="text-center mb-8">
+      <h2 class="text-3xl md:text-4xl text-gold pixel-font mb-2">DOMINO LAKAY</h2>
+      <p class="text-gray-400 text-sm md:text-base">Poze yon domino pou Granpapa! (Double Sis)</p>
+    </div>
+
+    <!-- Game Container -->
+    <div class="relative bg-black rounded-xl overflow-hidden shadow-2xl border-4 border-gold/30">
+      
+      <!-- Score / Status Bar -->
+      <div class="flex justify-between items-center bg-gray-900 p-4 border-b border-gray-700 pixel-font text-xs md:text-sm">
+        <div class="flex items-center gap-2">
+          <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+          <span class="text-haiti-blue font-bold">CPU:</span> <span id="cpu-count" class="text-white">7</span>
+        </div>
+        <div id="game-message" class="text-gold text-center px-2 animate-pulse">
+          TOUCHÉ POU KÒMANSE
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-haiti-red font-bold">OU:</span> <span id="player-count" class="text-white">7</span>
+          <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+        </div>
+      </div>
+
+      <!-- Table / Board -->
+      <div id="domino-table" class="h-[300px] md:h-[400px] relative">
+        <div id="board-scroll-area" class="w-full h-full">
+          <div id="game-board">
+            <!-- Tiles will be placed here by JS -->
+          </div>
+        </div>
+        
+        <!-- Controls overlay if game over -->
+        <div id="game-overlay" class="absolute inset-0 bg-black/80 flex flex-col items-center justify-center z-20 hidden">
+          <h3 id="overlay-msg" class="text-3xl md:text-5xl text-gold pixel-font mb-6 text-center leading-normal"></h3>
+          <button id="restart-btn" class="px-6 py-3 bg-haiti-red hover:bg-red-700 text-white pixel-font text-xs md:text-sm uppercase shadow-[4px_4px_0px_0px_rgba(255,255,255,0.5)] active:translate-y-1 active:shadow-none transition-all">
+            Rebat Kat La
+          </button>
+        </div>
+      </div>
+
+      <!-- Player Hand -->
+      <div id="player-hand" class="p-4 overflow-x-auto">
+        <div id="player-tiles" class="flex gap-4 min-w-max md:justify-center mx-auto pb-2">
+          <!-- Player tiles generate here -->
+        </div>
+      </div>
+      
+    </div>
+    
+    <div class="text-center mt-4 opacity-50 text-xs">
+      Tip: Si w bloke, òdinatè a ap jwe pou ou.
+    </div>
+  </div>
+</section>
+
+<!-- GALLERY SECTION -->
+<section class="py-24 px-6 md:px-12 bg-black">
+  <div class="max-w-6xl mx-auto">
+    <h2 class="text-4xl text-center text-white mb-16 fancy-font">
+      Souvni <span class="text-gold italic">Presye</span>
+    </h2>
+    
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <!-- Photo 1 -->
+      <div class="group relative aspect-[3/4] overflow-hidden rounded-lg cursor-pointer">
+        <img src="https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=600" 
+             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100" alt="Building">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6">
+          <p class="text-gold transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
+            Disiplin
+          </p>
+        </div>
+      </div>
+      
+      <!-- Photo 2 (Center - Highlighted) -->
+      <div class="group relative aspect-[3/4] overflow-hidden rounded-lg cursor-pointer transform md:-translate-y-8 border-2 border-gold/30">
+        <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?w=600" 
+             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100" alt="Pool">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6">
+          <p class="text-gold transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
+            Liks & Detant
+          </p>
+        </div>
+      </div>
+      
+      <!-- Photo 3 -->
+      <div class="group relative aspect-[3/4] overflow-hidden rounded-lg cursor-pointer">
+        <img src="https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?w=600" 
+             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 opacity-80 group-hover:opacity-100" alt="Interior">
+        <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6">
+          <p class="text-gold transform translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all">
+            Elegans
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="bg-gradient-to-br from-[#0a0a0a] to-[#000] py-16 text-center border-t border-gray-900 relative">
+  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-1 bg-gradient-to-r from-haiti-blue via-white to-haiti-red"></div>
+  
+  <h2 class="text-3xl text-gold font-serif mb-4">Mèsi pou tout sakrifis yo</h2>
+  <p class="text-gray-400 mb-8">Fanmi an renmen w anpil.</p>
+  
+  <div class="flex justify-center gap-4 text-2xl animate-bounce">
+    <span>🎄</span>
+    <span>🎅🏿</span>
+    <span>🎁</span>
+  </div>
+  
+  <p class="mt-12 text-xs text-gray-600 font-mono">
+    Fèt ak lanmou pou Granpapa | Nwèl 2024
+  </p>
+</footer>
+
+<script>
+/* --- LOADER LOGIC --- */
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const loader = document.getElementById('loader');
+    loader.style.opacity = '0';
+    loader.style.visibility = 'hidden';
+    startSnow();
+    initGame(); // Initialize game but don't start turn until interaction
+  }, 2000);
+});
+
+/* --- SNOW EFFECT --- */
+function startSnow() {
+  const container = document.body;
+  const chars = ['❄', '•', '⋆', '✦'];
+  
+  setInterval(() => {
+    const flake = document.createElement('div');
+    flake.classList.add('snowflake');
+    flake.textContent = chars[Math.floor(Math.random() * chars.length)];
+    flake.style.left = Math.random() * 100 + 'vw';
+    flake.style.fontSize = Math.random() * 1.5 + 0.5 + 'rem';
+    flake.style.animationDuration = Math.random() * 5 + 5 + 's'; // 5-10s fall
+    container.appendChild(flake);
+    
+    setTimeout(() => flake.remove(), 10000);
+  }, 300);
+}
+
+/* --- MUSIC PLAYER --- */
+const musicBtn = document.getElementById('musicBtn');
+const music = document.getElementById('bgMusic');
+const musicIcon = document.getElementById('musicIcon');
+let isPlaying = false;
+
+musicBtn.addEventListener('click', () => {
+  if (isPlaying) {
+    music.pause();
+    musicIcon.textContent = '▶';
+    musicBtn.classList.remove('animate-pulse');
+  } else {
+    music.play().catch(e => console.log("Audio play failed", e));
+    musicIcon.textContent = '⏸';
+    musicBtn.classList.add('animate-pulse');
+  }
+  isPlaying = !isPlaying;
+});
+
+/* --- DOMINO GAME ENGINE (Double-Six) --- */
+const Game = {
+  tiles: [],
+  playerHand: [],
+  cpuHand: [],
+  board: [], // Array of played tile objects: { left: int, right: int, id: int }
+  gameActive: false,
+  turn: 'player', // 'player' or 'cpu'
+  boardEnds: { left: null, right: null }, // values at the open ends
+
+  init() {
+    this.createTiles();
+    this.shuffle();
+    this.deal();
+    this.board = [];
+    this.boardEnds = { left: null, right: null };
+    this.gameActive = true;
+    this.turn = 'player';
+    this.renderHand();
+    this.renderBoard();
+    this.updateStatus("OU JWE!");
+    document.getElementById('game-overlay').classList.add('hidden');
+  },
+
+  createTiles() {
+    this.tiles = [];
+    let id = 0;
+    for(let i=0; i<=6; i++) {
+      for(let j=i; j<=6; j++) {
+        this.tiles.push({ a: i, b: j, id: id++ });
+      }
+    }
+  },
+
+  shuffle() {
+    for (let i = this.tiles.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [this.tiles[i], this.tiles[j]] = [this.tiles[j], this.tiles[i]];
+    }
+  },
+
+  deal() {
+    this.playerHand = this.tiles.slice(0, 7);
+    this.cpuHand = this.tiles.slice(7, 14);
+    // Remaining are in boneyard (not used in this simple version, standard 'knock' rules)
+    this.updateCounts();
+  },
+
+  updateCounts() {
+    document.getElementById('player-count').textContent = this.playerHand.length;
+    document.getElementById('cpu-count').textContent = this.cpuHand.length;
+  },
+
+  updateStatus(msg) {
+    document.getElementById('game-message').textContent = msg;
+  },
+
+  /* RENDER FUNCTIONS */
+  createTileDOM(tileData, isHorizontal = false, isHand = false) {
+    const el = document.createElement('div');
+    el.className = `domino-tile ${isHorizontal ? 'horizontal' : ''}`;
+    if (!isHand) el.classList.add('slam-anim');
+    
+    // Create pips for side A
+    const pipsA = document.createElement('div');
+    pipsA.className = 'pips';
+    this.createPips(tileData.a, pipsA);
+    
+    // Line
+    const line = document.createElement('div');
+    line.className = 'domino-line';
+    
+    // Create pips for side B
+    const pipsB = document.createElement('div');
+    pipsB.className = 'pips';
+    this.createPips(tileData.b, pipsB);
+    
+    // Order depends on logic, for visual consistency:
+    el.appendChild(pipsA);
+    el.appendChild(line);
+    el.appendChild(pipsB);
+    
+    // Click event for player hand
+    if (isHand) {
+      el.onclick = () => this.tryPlayTile(tileData);
+    }
+    
+    return el;
+  },
+
+  createPips(num, container) {
+    // Standard pip positions for 3x3 grid
+    const pos = {
+      0: [],
+      1: [4],
+      2: [0, 8],
+      3: [0, 4, 8],
+      4: [0, 2, 6, 8],
+      5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8] // 6 is usually 2 columns of 3, adapting to 3x3
+    };
+    
+    // 3x3 grid cells are 0-8. 
+    // css grid fills row by row.
+    // 0 1 2
+    // 3 4 5
+    // 6 7 8
+    
+    const layout = pos[num];
+    for(let i=0; i<9; i++) {
+      const pip = document.createElement('div');
+      if (layout.includes(i)) {
+        pip.className = 'pip';
+      }
+      container.appendChild(pip);
+    }
+  },
+
+  renderHand() {
+    const container = document.getElementById('player-tiles');
+    container.innerHTML = '';
+    this.playerHand.forEach(tile => {
+      container.appendChild(this.createTileDOM(tile, false, true));
+    });
+  },
+
+  renderBoard() {
+    const container = document.getElementById('game-board');
+    container.innerHTML = '';
+    
+    this.board.forEach(play => {
+      // play object: { a: val, b: val, id: int } - processed to match ends
+      // Visual logic: We just append them in order.
+      // Logic: Doubles are vertical, others are horizontal on board usually?
+      // For simplicity in scrolling view: Doubles vertical, others horizontal.
+      
+      const isDouble = play.a === play.b;
+      // If it's on board, visual orientation:
+      // If we simply lay them out, we need to ensure Side B of tile 1 touches Side A of tile 2.
+      // The visual rendering below creates the DOM. The `play` object coming from `this.board`
+      // should already have `a` and `b` swapped correctly to match the visual chain.
+      
+      const dom = this.createTileDOM(play, !isDouble, false);
+      container.appendChild(dom);
+    });
+    
+    // Auto scroll to right to see latest move
+    const scrollArea = document.getElementById('board-scroll-area');
+    setTimeout(() => {
+      scrollArea.scrollLeft = scrollArea.scrollWidth;
+    }, 100);
+  },
+
+  /* GAME LOGIC */
+  tryPlayTile(tile) {
+    if (!this.gameActive || this.turn !== 'player') return;
+
+    // First move?
+    if (this.board.length === 0) {
+      this.playMove(tile, 'start', 'player');
+      return;
+    }
+
+    // Check matches
+    const canPlayLeft = tile.a === this.boardEnds.left || tile.b === this.boardEnds.left;
+    const canPlayRight = tile.a === this.boardEnds.right || tile.b === this.boardEnds.right;
+
+    if (canPlayLeft && canPlayRight && this.boardEnds.left !== this.boardEnds.right) {
+      // Ambiguous move (rare in linear, but logic needs choice). Default to Right for simplicity in this UI
+      this.playMove(tile, 'right', 'player'); 
+    } else if (canPlayRight) {
+      this.playMove(tile, 'right', 'player');
+    } else if (canPlayLeft) {
+      this.playMove(tile, 'left', 'player');
+    } else {
+      // Shake animation for invalid
+      const handContainer = document.getElementById('player-tiles');
+      handContainer.classList.add('animate-pulse'); // quick visual feedback
+      setTimeout(()=>handContainer.classList.remove('animate-pulse'), 200);
+    }
+  },
+
+  playMove(tile, side, who) {
+    // Remove from hand
+    if (who === 'player') {
+      this.playerHand = this.playerHand.filter(t => t.id !== tile.id);
+    } else {
+      this.cpuHand = this.cpuHand.filter(t => t.id !== tile.id);
+    }
+
+    // Orient tile for board
+    let playedTile = { ...tile };
+
+    if (this.board.length === 0) {
+      this.boardEnds.left = tile.a;
+      this.boardEnds.right = tile.b;
+      this.board.push(playedTile);
+    } else {
+      if (side === 'left') {
+        // Matching the left end. 
+        // Current Left End is X. Tile is X-Y or Y-X.
+        // We want the new visual Left End to be Y. 
+        // Visual chain: [New][OldHead]...
+        if (playedTile.b === this.boardEnds.left) {
+          // It's Y-X. X touches X. Good.
+          this.boardEnds.left = playedTile.a;
+        } else {
+          // It's X-Y. Swap to Y-X.
+          [playedTile.a, playedTile.b] = [playedTile.b, playedTile.a];
+          this.boardEnds.left = playedTile.a;
+        }
+        this.board.unshift(playedTile);
+      } else {
+        // Matching Right end.
+        // Chain ...[OldTail][New]. OldTail ends in X.
+        if (playedTile.a === this.boardEnds.right) {
+          // X-Y. Good.
+          this.boardEnds.right = playedTile.b;
+        } else {
+          // Y-X. Swap to X-Y.
+          [playedTile.a, playedTile.b] = [playedTile.b, playedTile.a];
+          this.boardEnds.right = playedTile.b;
+        }
+        this.board.push(playedTile);
+      }
+    }
+
+    this.renderBoard();
+    if (who === 'player') this.renderHand();
+    this.updateCounts();
+    this.checkWin(who);
+  },
+
+  checkWin(lastPlayer) {
+    if (this.playerHand.length === 0) {
+      this.gameOver("OU GANYEN! 🏆");
+      return;
+    }
+    if (this.cpuHand.length === 0) {
+      this.gameOver("ÒDINATÈ GANYEN!");
+      return;
+    }
+    
+    // Check blocked
+    if (this.isBlocked()) {
+      // Count dots
+      const pDots = this.countDots(this.playerHand);
+      const cDots = this.countDots(this.cpuHand);
+      if (pDots < cDots) this.gameOver("BLOKE! OU GANYEN! (" + pDots + " vs " + cDots + ")");
+      else this.gameOver("BLOKE! CPU GANYEN! (" + cDots + " vs " + pDots + ")");
+      return;
+    }
+
+    // Next turn
+    this.turn = lastPlayer === 'player' ? 'cpu' : 'player';
+    
+    if (this.turn === 'cpu') {
+      this.updateStatus("ÒDINATÈ AP JWE...");
+      setTimeout(() => this.cpuTurn(), 1500);
+    } else {
+      this.updateStatus("A OU MENM!");
+      // Check if player can move
+      if (!this.canMove(this.playerHand)) {
+        setTimeout(() => {
+            alert("Ou pase! (Ou pa gen domino pou jwe)");
+            this.turn = 'cpu';
+            this.updateStatus("ÒDINATÈ AP JWE...");
+            setTimeout(() => this.cpuTurn(), 1000);
+        }, 500);
+      }
+    }
+  },
+
+  cpuTurn() {
+    // Simple AI: Find first valid tile
+    const validMove = this.findMove(this.cpuHand);
+    if (validMove) {
+      this.playMove(validMove.tile, validMove.side, 'cpu');
+    } else {
+      this.updateStatus("CPU PASE!");
+      setTimeout(() => {
+        this.turn = 'player';
+        this.updateStatus("A OU MENM!");
+        if (!this.canMove(this.playerHand)) {
+            // Both passed? Blocked logic handled in checkWin usually, but safe check here
+            if (this.isBlocked()) this.checkWin('cpu'); // force re-check
+        }
+      }, 1500);
+    }
+  },
+
+  findMove(hand) {
+    for (let tile of hand) {
+        // Try Right
+        if (tile.a === this.boardEnds.right || tile.b === this.boardEnds.right) return { tile, side: 'right' };
+        // Try Left
+        if (tile.a === this.boardEnds.left || tile.b === this.boardEnds.left) return { tile, side: 'left' };
+    }
+    return null;
+  },
+
+  canMove(hand) {
+    return this.findMove(hand) !== null;
+  },
+
+  isBlocked() {
+    return !this.canMove(this.playerHand) && !this.canMove(this.cpuHand);
+  },
+
+  countDots(hand) {
+    return hand.reduce((sum, t) => sum + t.a + t.b, 0);
+  },
+
+  gameOver(msg) {
+    this.gameActive = false;
+    document.getElementById('overlay-msg').textContent = msg;
+    document.getElementById('game-overlay').classList.remove('hidden');
+    
+    // Reveal CPU hand?
+    // Not implemented for UI simplicity, but logic stops here.
+  }
+};
+
+function initGame() {
+  Game.init();
+}
+
+document.getElementById('restart-btn').addEventListener('click', initGame);
+
+/* --- INTERSECTION OBSERVERS --- */
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting) {
+      entry.target.style.opacity = '1';
+      entry.target.style.transform = 'translateY(0)';
+    }
+  });
+}, { threshold: 0.1 });
+
+// Observe elements
+document.querySelectorAll('section > div, header p').forEach(el => {
+  el.style.transition = 'all 1s ease-out';
+  // Check if it's the hero text which handles its own animation, otherwise set initial state
+  if(!el.classList.contains('hero-content')) {
+     // We allow the CSS keyframes to handle the hero text
+  } 
+  observer.observe(el);
+});
+
+// Center board initially
+const boardScroll = document.getElementById('board-scroll-area');
+const gameBoard = document.getElementById('game-board');
+
+// Observer to center board when game updates
+const boardObserver = new MutationObserver(() => {
+  if (gameBoard.offsetWidth < boardScroll.offsetWidth) {
+    gameBoard.style.margin = '0 auto';
+  } else {
+    gameBoard.style.margin = '0'; // Allow scroll
+  }
+});
+boardObserver.observe(gameBoard, { childList: true });
+
+</script>
+</body>
+</html>
